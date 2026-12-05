@@ -1,0 +1,91 @@
+name: Build TwinSpace Android APK & AAB
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build Debug & Release APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Accept Android SDK licenses & install SDK 36
+        run: |
+          yes | sdkmanager --licenses || true
+          sdkmanager "platforms;android-36" "build-tools;36.0.0" || true
+
+      - name: Decode debug keystore
+        run: |
+          base64 -d debug.keystore.base64 > debug.keystore
+
+      - name: Prepare release keystore
+        id: release_keystore
+        run: |
+          if [ -n "${{ secrets.KEYSTORE_BASE64 }}" ]; then
+            echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > my-upload-key.jks
+            echo "KEYSTORE_PATH=${{ github.workspace }}/my-upload-key.jks" >> "$GITHUB_ENV"
+            echo "STORE_PASSWORD=${{ secrets.STORE_PASSWORD }}" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=${{ secrets.KEY_PASSWORD }}" >> "$GITHUB_ENV"
+          else
+            keytool -genkeypair -v \
+              -keystore my-upload-key.jks \
+              -alias upload \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -storepass twinspace123 \
+              -keypass twinspace123 \
+              -dname "CN=TwinSpace, OU=Android, O=TwinSpace, L=Dhaka, ST=Dhaka, C=BD"
+            echo "KEYSTORE_PATH=${{ github.workspace }}/my-upload-key.jks" >> "$GITHUB_ENV"
+            echo "STORE_PASSWORD=twinspace123" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=twinspace123" >> "$GITHUB_ENV"
+          fi
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Make gradlew executable
+        run: chmod +x gradlew
+
+      - name: Run unit tests
+        run: ./gradlew :app:testDebugUnitTest --tests "com.example.ExampleUnitTest"
+
+      - name: Build Debug APK
+        run: ./gradlew :app:assembleDebug
+
+      - name: Build Release APK & AAB
+        run: ./gradlew :app:assembleRelease :app:bundleRelease
+
+      - name: Upload TwinSpace Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: TwinSpace-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+
+      - name: Upload TwinSpace Release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: TwinSpace-release-apk
+          path: app/build/outputs/apk/release/*.apk
+
+      - name: Upload TwinSpace Release AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: TwinSpace-release-aab
+          path: app/build/outputs/bundle/release/*.aab
