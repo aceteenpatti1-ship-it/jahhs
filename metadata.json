@@ -1,0 +1,6 @@
+{
+  "name": "TwinSpace",
+  "description": "Clone and run dual instances of apps on one Android device using isolated Work Profiles and sandboxed containers.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

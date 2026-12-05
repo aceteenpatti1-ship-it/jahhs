@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">TwinSpace</string>
+    <string name="device_admin_description">Allows TwinSpace to create and manage an isolated Twin Work Profile on your device so you can run a second copy of apps safely.</string>
+    <string name="nav_twin_space">Twin Space</string>
+    <string name="nav_catalog">Clone Apps</string>
+    <string name="nav_settings">Engine</string>
+    <string name="cd_twin_hero">TwinSpace dual instance visual banner</string>
+    <string name="cd_app_icon">%1$s app icon</string>
+    <string name="cd_twin_badge">Second cloned instance badge</string>
+</resources>
