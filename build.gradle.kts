@@ -6,3 +6,13 @@ plugins {
   alias(libs.plugins.secrets) apply false
   alias(libs.plugins.google.services) apply false
 }
+
+run {
+  val debugKeystoreFile = rootProject.file("debug.keystore")
+  val debugKeystoreBase64 = rootProject.file("debug.keystore.base64")
+  if (!debugKeystoreFile.exists() && debugKeystoreBase64.exists()) {
+    debugKeystoreFile.writeBytes(
+      java.util.Base64.getMimeDecoder().decode(debugKeystoreBase64.readText())
+    )
+  }
+}
